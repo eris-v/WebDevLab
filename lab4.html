@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do List</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #fcf5eb;
+            color: #660710;
+            align-items: center;
+            text-align: center;
+        }
+         h1 {
+            text-align: center;
+            margin: 0;
+            font-size: 2.5rem;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        .mybtn {
+            background-color: #660710;
+            color: #fcf5eb;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+        .mybtn:hover {
+            background-color: #fcf5eb;
+            color: #660710;
+            border: 1px solid #660710;
+        }
+        .myinput {
+            padding: 10px;
+            width: 250px;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+            width: 350px; 
+        }
+        li {
+            margin: 10px 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #d4c8b8;
+        }
+        .task-checkbox {
+            margin-right: 15px;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: #660710; 
+        }
+        .completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>To Do Checklist</h1>
+    <div class="controls">
+        <input class="myinput" id="task" type="text" placeholder="Enter a task to add to your list">
+        <button class="mybtn" id="addTask" onclick="addTask()">Add Task</button>
+        <button class="mybtn" id="removeTask" onclick="removeTask()">Remove Completed</button>
+    </div>
+    <ul id="task-list"></ul>
+    <script>
+        function addTask(){
+            const input = document.getElementById('task');
+            const task = input.value.trim();
+            if(!task){
+                alert('Please enter a task');
+                return;
+            }   
+            const li = document.createElement('li');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'task-checkbox';
+            const span = document.createElement('span');
+            span.textContent = task;
+            checkbox.onchange = function(){
+                if(this.checked){
+                    span.classList.add('completed');
+                } else {
+                    span.classList.remove('completed');
+                }
+            }
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            document.getElementById('task-list').appendChild(li);
+            input.value = '';
+        }
+
+        function removeTask(){
+            const taskList = document.getElementById('task-list');
+            const tasks = taskList.getElementsByTagName('li');
+            let removed = false;
+            for(let i = tasks.length - 1; i >= 0; i--){
+                const checkbox = tasks[i].querySelector('.task-checkbox');
+                if(checkbox.checked){
+                    taskList.removeChild(tasks[i]);
+                    removed = true;
+                }
+            }
+            if(!removed){
+                alert('No completed tasks to remove');
+            }
+        }
+    </script>
+</body>
