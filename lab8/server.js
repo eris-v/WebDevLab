@@ -4,45 +4,45 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware to parse incoming JSON request bodies
+
 app.use(express.json());
 
-// In-memory storage using JavaScript arrays and objects
+
 const posts = [
   {
     id: 1,
     name: "Hello",
-    content: "I am making a rest api",
+    content: "My name is Hagar ",
   },
   {
     id: 2,
-    name: "Hi",
-    content: "I am creating a web application",
+    name: "Cat",
+    content: "meow",
   },
 ];
 
-// Comments grouped by post ID
+
 const commentsByPostId = {
   1: [
-    { comment: "This is a great start!" },
-    { comment: "Keep up the good work!" },
+    { comment: "Hiiii" },
+    { comment: "nice." },
   ],
   2: [],
 };
 
 let nextId = 3;
 
-// Serve the interactive frontend page at "/"
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "lab8.html"));
 });
 
-// 1. GET /posts - Retrieve all posts
+// 1. GET /posts 
 app.get("/posts", (req, res) => {
   res.status(200).json(posts);
 });
 
-// 2. GET /posts/:id - Retrieve a single post by ID
+// 2. GET /posts/:id 
 app.get("/posts/:id", (req, res) => {
   const id = Number(req.params.id);
   const post = posts.find((p) => p.id === id);
@@ -55,7 +55,6 @@ app.get("/posts/:id", (req, res) => {
 });
 
 // 3. POST /posts - Create a new post
-// Accepts {"name": "...", "content": "..."} or {"title": "...", "content": "..."}
 app.post("/posts", (req, res) => {
   const name = req.body.name ?? req.body.title;
   const content = req.body.content;
@@ -108,7 +107,7 @@ app.put("/posts/:id", (req, res) => {
   res.status(200).json(post);
 });
 
-// 5. DELETE /posts/:id - Delete a post and its comments by ID
+// 5. DELETE /posts/:id 
 app.delete("/posts/:id", (req, res) => {
   const id = Number(req.params.id);
   const index = posts.findIndex((p) => p.id === id);
@@ -124,7 +123,7 @@ app.delete("/posts/:id", (req, res) => {
   res.status(200).json({ message: "Post deleted", post: deletedPost });
 });
 
-// 6. GET /posts/:id/comments - Retrieve all comments for a post
+// 6. GET /posts/:id/comments
 app.get("/posts/:id/comments", (req, res) => {
   const id = Number(req.params.id);
   const post = posts.find((p) => p.id === id);
@@ -136,8 +135,7 @@ app.get("/posts/:id/comments", (req, res) => {
   res.status(200).json(commentsByPostId[id] || []);
 });
 
-// 7. POST /posts/:id/comments - Add a comment to a post
-// Accepts {"comment": "..."}
+// 7. POST /posts/:id/comments 
 app.post("/posts/:id/comments", (req, res) => {
   const id = Number(req.params.id);
   const post = posts.find((p) => p.id === id);
