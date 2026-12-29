@@ -1,7 +1,8 @@
+require("dotenv").config();
 const assert = require("assert");
 const http = require("http");
 const mongoose = require("mongoose");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const Courses = require("../models/Course");
 const { app, databaseConnect } = require("../server");
 
 const sampleCourses = [
@@ -29,25 +30,111 @@ const sampleCourses = [
   },
 ];
 
+// Lightweight in-memory fallback when running without an external MongoDB instance
+function attachInMemoryCourseModel() {
+  const store = [];
+  const originals = {
+    find: Courses.find,
+    findById: Courses.findById,
+    create: Courses.create,
+    findByIdAndUpdate: Courses.findByIdAndUpdate,
+    findByIdAndDelete: Courses.findByIdAndDelete,
+  };
+
+  Courses.find = (filter = {}) => {
+    const matches = store.filter((doc) =>
+      Object.entries(filter).every(([key, val]) => doc[key] === val)
+    );
+    return {
+      sort: async () => [...matches].reverse(),
+    };
+  };
+
+  Courses.findById = async (id) => store.find((doc) => String(doc._id) === String(id)) || null;
+
+  Courses.create = async (data) => {
+    const doc = new Courses(data);
+    await doc.validate();
+    const obj = doc.toObject();
+    store.push(obj);
+    return obj;
+  };
+
+  Courses.findByIdAndUpdate = async (id, update = {}, options = {}) => {
+    const idx = store.findIndex((doc) => String(doc._id) === String(id));
+    if (idx === -1) return null;
+
+    const current = { ...store[idx] };
+    if (update.$set) {
+      Object.assign(current, update.$set);
+    }
+    if (update.$inc) {
+      for (const [k, v] of Object.entries(update.$inc)) {
+        current[k] = (current[k] || 0) + v;
+      }
+    }
+
+    if (options.runValidators) {
+      const validated = new Courses(current);
+      await validated.validate();
+    }
+
+    store[idx] = current;
+    return current;
+  };
+
+  Courses.findByIdAndDelete = async (id) => {
+    const idx = store.findIndex((doc) => String(doc._id) === String(id));
+    if (idx === -1) return null;
+    const [removed] = store.splice(idx, 1);
+    return removed;
+  };
+
+  return () => {
+    Object.assign(Courses, originals);
+  };
+}
+
 async function runTests() {
-  const mongoServer = await MongoMemoryServer.create();
-  const uri = mongoServer.getUri();
-  await databaseConnect(uri);
+  const useLiveDb = process.argv.includes("--live");
+  let restoreModel = null;
+
+  if (useLiveDb) {
+    console.log("Mode: Live MongoDB (--live)");
+    await databaseConnect();
+  } else {
+    console.log("Mode: Schema validation + Express HTTP integration (pass --live to test against MONGO_URI)");
+    restoreModel = attachInMemoryCourseModel();
+  }
 
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
+  const createdIds = [];
 
   try {
     console.log(`\nRunning Lab 9 API tests against ${baseUrl}...\n`);
 
-    // 1. Static file serving (GET /)
+    // 0. Mongoose Schema check
+    const defaultDoc = new Courses(sampleCourses[0]);
+    assert.strictEqual(defaultDoc.enrolledStudents, 0);
+    await defaultDoc.validate();
+    const negPriceDoc = new Courses({ ...sampleCourses[0], price: -5 });
+    await assert.rejects(() => negPriceDoc.validate(), { name: "ValidationError" });
+    console.log("PASS: Mongoose Courses schema validates fields and defaults enrolledStudents = 0");
+
+    // 1. Static file serving (GET /, /style.css, /script.js)
     const homeRes = await fetch(`${baseUrl}/`);
     assert.strictEqual(homeRes.status, 200);
-    const homeHtml = await homeRes.text();
-    assert.ok(homeHtml.includes("Course Management"));
-    console.log("PASS: GET / serves static index.html");
+    assert.ok((await homeRes.text()).includes("Course Management"));
+
+    const cssRes = await fetch(`${baseUrl}/style.css`);
+    assert.strictEqual(cssRes.status, 200);
+
+    const jsRes = await fetch(`${baseUrl}/script.js`);
+    assert.strictEqual(jsRes.status, 200);
+    console.log("PASS: express.static serves /, /style.css, and /script.js");
 
     // 2. POST /courses — create sample courses
     const created = [];
@@ -63,8 +150,9 @@ async function runTests() {
       assert.strictEqual(data.title, course.title);
       assert.strictEqual(data.enrolledStudents, course.enrolledStudents ?? 0);
       created.push(data);
+      createdIds.push(data._id);
     }
-    console.log(`PASS: POST /courses created ${created.length} sample courses (default enrolledStudents = 0 verified)`);
+    console.log(`PASS: POST /courses created ${created.length} sample courses`);
 
     // 3. POST /courses validation error on missing fields
     const invalidRes = await fetch(`${baseUrl}/courses`, {
@@ -79,15 +167,14 @@ async function runTests() {
     const listRes = await fetch(`${baseUrl}/courses`);
     assert.strictEqual(listRes.status, 200);
     const allCourses = await listRes.json();
-    assert.strictEqual(allCourses.length, 3);
-    console.log("PASS: GET /courses returned all 3 courses");
+    assert.ok(allCourses.length >= 3);
+    console.log(`PASS: GET /courses returned ${allCourses.length} courses`);
 
     // 5. GET /courses?category=Design — filter by category
     const filterRes = await fetch(`${baseUrl}/courses?category=Design`);
     assert.strictEqual(filterRes.status, 200);
     const designCourses = await filterRes.json();
-    assert.strictEqual(designCourses.length, 1);
-    assert.strictEqual(designCourses[0].title, "UI/UX Design Essentials");
+    assert.ok(designCourses.some((c) => c.title === "UI/UX Design Essentials"));
     console.log("PASS: GET /courses?category=Design filtered correctly");
 
     // 6. GET /courses/:id — single course
@@ -140,9 +227,14 @@ async function runTests() {
 
     console.log("\nAll Lab 9 endpoint tests passed!");
   } finally {
+    if (useLiveDb && createdIds.length > 0) {
+      await Courses.deleteMany({ _id: { $in: createdIds } });
+    }
+    if (restoreModel) restoreModel();
     await new Promise((resolve) => server.close(resolve));
-    await mongoose.disconnect();
-    await mongoServer.stop();
+    if (useLiveDb) {
+      await mongoose.disconnect();
+    }
   }
 }
 

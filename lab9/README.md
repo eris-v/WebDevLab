@@ -42,9 +42,13 @@ lab9/
    ```
    The server runs at `http://localhost:5000` (with an interactive UI at `/`).
 
-4. Run the automated endpoint test suite (uses an in-memory MongoDB instance, no external DB required):
+4. Run the automated endpoint test suite:
    ```bash
+   # Runs schema & Express endpoint tests with sample data (no external DB needed)
    npm test
+
+   # Or run against your configured MONGO_URI in .env
+   node test/api.test.js --live
    ```
 
 ## Course Schema (`Courses`)
