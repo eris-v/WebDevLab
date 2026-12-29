@@ -1,0 +1,21 @@
+{
+  "name": "lab10-course-api-docker-ci",
+  "version": "1.0.0",
+  "description": "CSE343 Lab 10 - Dockerized Course Management API with Docker Compose, Railway & GitHub Actions CI/CD",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "jest"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mongoose": "^8.12.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}

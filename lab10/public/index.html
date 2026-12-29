@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Management — Lab 10</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Course Management</h1>
+    <p class="subtitle">CSE343 Lab 10 — Express.js, MongoDB &amp; Routers</p>
+
+    <div id="status" class="status"></div>
+
+    <div class="card">
+      <h2>Add a New Course</h2>
+      <form id="create-course-form">
+        <input id="course-title" type="text" placeholder="Course title (e.g., Full-Stack Web Development)" required />
+        <textarea id="course-description" placeholder="Course description" required></textarea>
+        <div class="form-row">
+          <input id="course-instructor" type="text" placeholder="Instructor name" required />
+          <input id="course-price" type="number" min="0" step="0.01" placeholder="Price ($)" required />
+        </div>
+        <div class="form-row">
+          <select id="course-category" required>
+            <option value="">Select category...</option>
+            <option value="Web Development">Web Development</option>
+            <option value="Design">Design</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Data Science">Data Science</option>
+            <option value="Mobile Development">Mobile Development</option>
+          </select>
+          <input id="course-enrolled" type="number" min="0" step="1" placeholder="Enrolled students (default: 0)" />
+        </div>
+        <button class="btn" type="submit">Create Course</button>
+      </form>
+    </div>
+
+    <div class="filter-bar">
+      <label for="filter-category">Filter by Category:</label>
+      <select id="filter-category">
+        <option value="">All Categories</option>
+        <option value="Web Development">Web Development</option>
+        <option value="Design">Design</option>
+        <option value="Marketing">Marketing</option>
+        <option value="Data Science">Data Science</option>
+        <option value="Mobile Development">Mobile Development</option>
+      </select>
+    </div>
+
+    <div id="courses-container"></div>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>

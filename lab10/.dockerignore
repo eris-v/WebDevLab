@@ -1,0 +1,15 @@
+# Exclude local dependencies, secrets, git metadata, and test artifacts from Docker image
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.DS_Store
+coverage
+*.test.js
+Dockerfile
+.dockerignore
+compose.yaml
+README*.md
